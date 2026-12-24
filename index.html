@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f4c5c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="INR Tagebuch">
+  <title>INR &amp; Marcumar 3 mg – Tagebuch</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Kopfzeile -->
+    <header class="app-header">
+      <div class="header-top">
+        <div>
+          <h1>INR &amp; Marcumar 3 mg</h1>
+          <p class="subtitle">Persönliche Dokumentation · 1 Tablette = 3,0 mg</p>
+        </div>
+        <div id="headerTargetBadge" class="target-badge" title="Aktueller Zielkorridor">
+          Ziel: 2,2–3,0
+        </div>
+      </div>
+
+      <!-- Demo-Hinweis mit 1-Klick-Löschen -->
+      <div id="demoBanner" class="banner banner-demo hidden" role="status">
+        <div class="banner-content">
+          <strong>Demo-Daten aktiv:</strong> Es sind 5 Beispielwochen zur Ansicht geladen.
+        </div>
+        <button id="btnDeleteDemo" type="button" class="btn btn-sm btn-danger-outline">
+          Demo löschen
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- ==================== TAB 1: MESSUNG ==================== -->
+      <section id="tab-measure" class="tab-view active" aria-labelledby="nav-measure">
+        <!-- Hinweis bei Bearbeitung eines bestehenden Eintrags -->
+        <div id="editModeBanner" class="banner banner-info hidden">
+          <span id="editModeText">Eintrag wird bearbeitet</span>
+          <button id="btnCancelEdit" type="button" class="btn btn-sm btn-ghost">Abbrechen</button>
+        </div>
+
+        <!-- Dauerhafter Disclaimer -->
+        <div class="disclaimer-box">
+          <strong>Wichtiger Hinweis:</strong> Diese App ist eine rein persönliche Rechen- und Dokumentationshilfe. Sie ersetzt <strong>keine medizinische Beratung</strong>. Die endgültige Dosierungsentscheidung liegt immer bei dir bzw. deiner Ärztin / deinem Arzt.
+        </div>
+
+        <!-- Messdaten -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Neue INR-Messung</h2>
+            <button id="btnDateToday" type="button" class="btn btn-xs btn-ghost">Heute</button>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="measureDate">Messdatum</label>
+              <input id="measureDate" type="date" class="input-control">
+            </div>
+
+            <div class="form-group">
+              <label for="inrInput">
+                INR-Wert
+                <span id="inrStatusPill" class="status-pill neutral">–</span>
+              </label>
+              <div class="stepper-row">
+                <button id="btnInrMinus" type="button" class="btn-stepper" aria-label="INR um 0,1 verringern">−0,1</button>
+                <input
+                  id="inrInput"
+                  type="text"
+                  inputmode="decimal"
+                  placeholder="z. B. 2,6"
+                  class="input-control input-inr tabular"
+                  autocomplete="off"
+                >
+                <button id="btnInrPlus" type="button" class="btn-stepper" aria-label="INR um 0,1 erhöhen">+0,1</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Extremwert-Warnung bei Eingabe -->
+          <div id="extremeBannerInput" class="banner banner-danger hidden" role="alert"></div>
+
+          <div class="form-group">
+            <label for="measureNote">Kurze Notiz (optional)</label>
+            <input
+              id="measureNote"
+              type="text"
+              maxlength="140"
+              placeholder="z. B. Routinekontrolle, Ernährung, Infekt, Medikament …"
+              class="input-control"
+            >
+          </div>
+        </div>
+
+        <!-- Deterministische Vorschlags-Engine -->
+        <div id="suggestionCard" class="card card-suggestion hidden">
+          <div class="card-header">
+            <div>
+              <h2>Dosier-Vorschlag (Rechenhilfe)</h2>
+              <p class="muted small">Unverbindlich · deterministische Berechnung in 0,5-Tbl-Schritten</p>
+            </div>
+          </div>
+          <div id="suggestionBody" class="suggestion-body"></div>
+          <div class="suggestion-actions">
+            <button id="btnApplySuggestion" type="button" class="btn btn-secondary btn-full">
+              Vorschlag in 7-Tage-Plan übernehmen
+            </button>
+          </div>
+          <p class="disclaimer-inline">
+            Hinweis: Marcumar wirkt zeitverzögert (volle Wirkung oft erst nach 3–5 Tagen). Prüfe jeden Vorschlag kritisch und speichere nur deine eigene finale Dosierung.
+          </p>
+        </div>
+
+        <!-- Schnell-Aktion bei erhöhtem INR -->
+        <div id="pauseQuickCard" class="card card-warning hidden">
+          <div class="quick-pause-row">
+            <div>
+              <strong>Erhöhter INR erkannt</strong>
+              <p class="small muted">Schnell-Aktion für Tag 1 im Wochenplan</p>
+            </div>
+            <button id="btnPauseDay1" type="button" class="btn btn-warning">
+              1 Tag aussetzen
+            </button>
+          </div>
+          <div id="pauseWarningBox" class="warning-text hidden">
+            <strong>Warnhinweis:</strong> Tag 1 wurde auf <strong>0 Tabletten (Pausentag, 0 mg)</strong> gesetzt. Beachte die stark verzögerte Wirkung von Marcumar (Halbwertszeit ca. 5–7 Tage). Bei stark erhöhtem INR oder Blutungszeichen bitte ärztlichen Rat einholen.
+          </div>
+        </div>
+
+        <!-- 7-Tage-Planer -->
+        <div class="card">
+          <div class="card-header planner-header">
+            <div>
+              <h2>7-Tage-Einnahmeplan</h2>
+              <p class="muted small">Marcumar 3 mg in Tabletten (0 = Pause)</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Planungszeitraum">
+              <button id="plannerModeStart" type="button" class="seg-btn active">Ab Datum</button>
+              <button id="plannerModeMonSun" type="button" class="seg-btn">Mo–So</button>
+            </div>
+          </div>
+
+          <div id="plannerRows" class="planner-rows"></div>
+
+          <div class="plan-summary tabular">
+            <div class="summary-metric">
+              <span class="metric-label">Wochensumme</span>
+              <strong id="planSumTablets" class="metric-value">7,0 Tbl</strong>
+              <span id="planSumMg" class="metric-sub">21,0 mg</span>
+            </div>
+            <div class="summary-metric">
+              <span class="metric-label">Ø pro Tag</span>
+              <strong id="planAvgTablets" class="metric-value">1,00 Tbl</strong>
+              <span id="planAvgMg" class="metric-sub">3,0 mg/Tag</span>
+            </div>
+          </div>
+
+          <button id="btnSaveEntry" type="button" class="btn btn-primary btn-full btn-lg">
+            Messung &amp; finalen 7-Tage-Plan speichern
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: VERLAUF ==================== -->
+      <section id="tab-history" class="tab-view" aria-labelledby="nav-history">
+        <div id="extremeBannerLatest" class="banner banner-danger hidden" role="alert"></div>
+
+        <div id="historySummaryCards" class="stats-grid tabular"></div>
+
+        <!-- Diagramme -->
+        <div id="chartCard" class="card">
+          <div class="card-header">
+            <div>
+              <h2>INR-Verlauf &amp; Wochendosis</h2>
+              <p class="muted small">Tippe auf einen Messpunkt für Details</p>
+            </div>
+          </div>
+
+          <div id="chartTooltip" class="chart-tooltip tabular">
+            Noch keine Datenpunkte ausgewählt.
+          </div>
+
+          <div class="chart-block">
+            <div class="chart-label">INR-Wert (Zielkorridor grün hinterlegt)</div>
+            <div class="svg-wrap">
+              <svg id="inrChartSvg" viewBox="0 0 360 190" preserveAspectRatio="xMidYMid meet" aria-label="INR Liniendiagramm"></svg>
+            </div>
+          </div>
+
+          <div class="chart-block">
+            <div class="chart-label">Wöchentliche Tablettensumme (Marcumar 3 mg)</div>
+            <div class="svg-wrap">
+              <svg id="doseChartSvg" viewBox="0 0 360 115" preserveAspectRatio="xMidYMid meet" aria-label="Wochendosis Balkendiagramm"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Messungs-Historie -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Alle Messungen</h2>
+            <button id="btnJumpNewHistoric" type="button" class="btn btn-xs btn-secondary">
+              + Nachtragen
+            </button>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: DATEN & EINSTELLUNGEN ==================== -->
+      <section id="tab-data" class="tab-view" aria-labelledby="nav-data">
+        <div class="card">
+          <h2>Zielkorridor &amp; Stammdaten</h2>
+          <p class="muted small">Fest hinterlegtes Medikament: <strong>Marcumar 3 mg</strong> (1 Tablette = 3,0 mg; 0,5 Tabletten = 1,5 mg).</p>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="settingTargetMin">INR Untergrenze</label>
+              <input id="settingTargetMin" type="text" inputmode="decimal" class="input-control tabular" value="2,2">
+            </div>
+            <div class="form-group">
+              <label for="settingTargetMax">INR Obergrenze</label>
+              <input id="settingTargetMax" type="text" inputmode="decimal" class="input-control tabular" value="3,0">
+            </div>
+          </div>
+
+          <button id="btnSaveSettings" type="button" class="btn btn-primary btn-full">
+            Zielbereich speichern
+          </button>
+          <p id="settingsFeedback" class="feedback-text hidden"></p>
+        </div>
+
+        <div class="card">
+          <h2>Backup &amp; Daten-Import / Export</h2>
+          <p class="muted small">Sichere deine Daten lokal als JSON (komplettes Backup) oder CSV (für Tabellenkalkulation / schnelle Start-Historie).</p>
+
+          <div class="action-stack">
+            <button id="btnExportJson" type="button" class="btn btn-secondary btn-full">
+              JSON-Backup exportieren
+            </button>
+            <label class="btn btn-ghost btn-full file-btn">
+              JSON-Backup importieren
+              <input id="fileImportJson" type="file" accept=".json,application/json" hidden>
+            </label>
+
+            <hr class="divider">
+
+            <button id="btnExportCsv" type="button" class="btn btn-secondary btn-full">
+              CSV-Verlauf exportieren
+            </button>
+            <button id="btnDownloadCsvTemplate" type="button" class="btn btn-ghost btn-full">
+              CSV-Vorlage herunterladen
+            </button>
+            <label class="btn btn-ghost btn-full file-btn">
+              CSV-Historie importieren
+              <input id="fileImportCsv" type="file" accept=".csv,text/csv" hidden>
+            </label>
+          </div>
+          <p class="muted small mt-sm">
+            CSV-Format: <code>Datum;INR;Tag1;Tag2;Tag3;Tag4;Tag5;Tag6;Tag7;Notiz</code> (alternativ genügt auch <code>Datum;INR;Wochensumme;Notiz</code>).
+          </p>
+        </div>
+
+        <div class="card">
+          <h2>Lokale Speicherung &amp; Demo</h2>
+          <p id="storageStats" class="muted small"></p>
+          <div class="action-stack mt-sm">
+            <button id="btnLoadDemo" type="button" class="btn btn-ghost btn-full">
+              Beispieldatensatz (Demo) laden
+            </button>
+            <button id="btnClearAllData" type="button" class="btn btn-danger-outline btn-full">
+              Alle gespeicherten Messungen löschen
+            </button>
+          </div>
+        </div>
+
+        <div class="disclaimer-box">
+          <strong>Datenschutz &amp; Medizinischer Hinweis:</strong> Alle Eingaben werden ausschließlich lokal im Browser (<code>localStorage</code>) gespeichert. Es werden keine Daten an Server übertragen. Keine medizinische Beratung – die Verantwortung für Diagnose und Dosierung liegt bei dir und deiner behandelnden Ärztin / deinem Arzt.
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom-Navigation (3 Tabs) -->
+    <nav class="bottom-nav" aria-label="Hauptnavigation">
+      <button id="nav-measure" type="button" class="nav-btn active" data-tab="measure">
+        <span class="nav-icon" aria-hidden="true">＋</span>
+        <span class="nav-label">Messung</span>
+      </button>
+      <button id="nav-history" type="button" class="nav-btn" data-tab="history">
+        <span class="nav-icon" aria-hidden="true">∿</span>
+        <span class="nav-label">Verlauf</span>
+      </button>
+      <button id="nav-data" type="button" class="nav-btn" data-tab="data">
+        <span class="nav-icon" aria-hidden="true">⚙</span>
+        <span class="nav-label">Daten</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast-Benachrichtigung -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

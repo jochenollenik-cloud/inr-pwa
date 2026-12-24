@@ -1,0 +1,20 @@
+{
+    "name": "INR & Marcumar 3 mg Tagebuch",
+    "short_name": "INR Tagebuch",
+    "description": "Persönliche Dokumentation von INR-Messwerten und Marcumar 3 mg Dosierung (offline, lokal im Browser).",
+    "start_url": "./index.html",
+    "scope": "./",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#f4f6f8",
+    "theme_color": "#0f4c5c",
+    "lang": "de",
+    "icons": [
+      {
+        "src": "./icon.svg",
+        "sizes": "any",
+        "type": "image/svg+xml",
+        "purpose": "any maskable"
+      }
+    ]
+  }
